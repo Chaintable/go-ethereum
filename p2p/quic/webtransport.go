@@ -136,9 +136,8 @@ func readConnect(r *http.Request) (caps []string, err error) {
 // DialWebTransport creates a peer connection using the WebTransport method.
 func DialWebTransport(ctx context.Context, addr string, caps []string) (*Conn, error) {
 	tlsconfig := &tls.Config{
-		MinVersion:         tls.VersionTLS13,
-		InsecureSkipVerify: true,
-		NextProtos:         []string{ALPN},
+		MinVersion: tls.VersionTLS13,
+		NextProtos: []string{ALPN},
 	}
 	quicconfig := BaseConfig()
 	var qc *quic.Conn
