@@ -195,7 +195,7 @@ func NewTLSConfig(rot *CertRotator) *tls.Config {
 		GetClientCertificate: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
 			return rot.Get(), nil
 		},
-		InsecureSkipVerify: true,
+		InsecureSkipVerify: false,
 		ClientAuth:         tls.NoClientCert,
 		NextProtos:         []string{ALPN},
 	}
