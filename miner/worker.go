@@ -430,7 +430,7 @@ func (miner *Miner) commitBlobTransaction(ctx context.Context, env *environment,
 	env.sidecars = append(env.sidecars, sc)
 	env.blobs += len(sc.Blobs)
 	env.size += txNoBlob.Size()
-	*env.header.BlobGasUsed += receipt.BlobGasUsed
+	*env.header.BlobGasUsed += tx.BlobGas()
 	env.tcount++
 	env.bal.Merge(bal)
 	return nil
@@ -441,8 +441,14 @@ func (miner *Miner) applyTransaction(ctx context.Context, env *environment, tx *
 	var (
 		snap = env.state.Snapshot()
 		gp   = env.gasPool.Snapshot()
+
+		receipt    *types.Receipt
+		accessList *bal.ConstructionBlockAccessList
+		msg, err   = core.TransactionToMessage(tx, env.signer, env.header.BaseFee)
 	)
-	receipt, bal, err := core.ApplyTransaction(ctx, env.evm, env.gasPool, env.state, env.header, tx)
+	if err == nil {
+		receipt, accessList, err = core.ApplyTransactionWithEVM(ctx, msg, env.gasPool, env.state, env.header.Number, common.Hash{}, env.header.Time, tx, env.evm)
+	}
 	if err != nil {
 		env.state.RevertToSnapshot(snap)
 		env.gasPool.Set(gp)
@@ -452,7 +458,7 @@ func (miner *Miner) applyTransaction(ctx context.Context, env *environment, tx *
 		return nil, nil, err
 	}
 	env.header.GasUsed = env.gasPool.Used()
-	return receipt, bal, nil
+	return receipt, accessList, nil
 }
 
 func (miner *Miner) commitTransactions(ctx context.Context, env *environment, plainTxs, blobTxs *txorder.TransactionsByPriceAndNonce, interrupt *atomic.Int32) error {
